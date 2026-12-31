@@ -37,14 +37,32 @@ const formatImgPaths = (l) => {
 
 const downloadImg = async (file) => {
     try {
-        const r = await fetch(`https://chinadigitaltimes.net/chinese/files/${file}`)
+        const url = `https://chinadigitaltimes.net/chinese/files/${file}`
+        console.log(`Downloading ${url}`)
+        const r = await fetch(url)
         const data = await r.buffer()
+        let sha
+        try {
+            const existing = await github.repos.getContent({
+                owner: "china-digital-times",
+                repo: "files",
+                path: file,
+            })
+            if (Array.isArray(existing.data) || existing.data.type !== "file") {
+                throw new Error(`Not a file: ${file}`)
+            }
+            sha = existing.data.sha
+            console.log(`File ${file} exists`)
+        } catch (err) {
+            if (!err || typeof err !== "object" || !("status" in err) || err.status !== 404) throw err
+        }
         await github.repos.createOrUpdateFileContents({
             owner: "china-digital-times",
             repo: "files",
             path: file,
             message: new Date().toISOString().split("T")[0],
             content: data.toString("base64"),
+            ...(sha ? { sha } : {}),
             committer: {
                 email: process.env.GIT_EMAIL,
                 name: process.env.GIT_NAME,

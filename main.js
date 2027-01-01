@@ -128,6 +128,7 @@ get(url).then(async (r) => {
         } catch (e) {
             linkDecoded = link
         }
+        console.log(`Processing post ${id}: ${linkDecoded}, date: ${date}, modified: ${modified}, title: ${title}`)
 
         const output = JSON.stringify({
             id,
@@ -145,6 +146,7 @@ get(url).then(async (r) => {
         link2id[linkDecoded] = id
 
         fs.writeFileSync(`${outputPath}/${id}.json`, output)
+        console.log(`Saved ${outputPath}/${id}.json`)
 
         const ml = content.match(imgRegG)
         if (ml) {
@@ -154,16 +156,19 @@ get(url).then(async (r) => {
                 await downloadImg(img)
             }
         }
+        console.log(`Processed post ${id} ${title}`)
 
     }
 
 }).then(() => {
+    console.log(`Writing index files to ${indexPath}`)
     return Promise.all([
         fs.writeJSON(`${indexPath}/id2link.json`, id2link, { spaces: 4 }),
         fs.writeJSON(`${indexPath}/link2id.json`, link2id, { spaces: 4 }),
         fs.writeFile(`${indexPath}/imgs.txt`, formatImgPaths(imgs).join("\n"))
     ])
 }).then(async () => {
+    console.log(`Writing id2title files to ${indexPath}`)
     const id2title = await getAllId2Title()
     const latest100id2titleObj = Object.fromEntries(Object.entries(id2title).slice(-100))
     return Promise.all([
@@ -171,6 +176,7 @@ get(url).then(async (r) => {
         fs.writeJSON(`${indexPath}/latest100id2title.json`, latest100id2titleObj, { spaces: 4 })
     ])
 }).then(async () => {
+    console.log(`Writing sitemap files to ${indexPath}`)
     const urls = Object.keys(id2link).map(id => `<url><loc>${siteURL}/?/id/${id}</loc></url>`)
     // maximum sitemap size is 50,000 URLs
     const chuckSize = 40000

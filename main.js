@@ -3,6 +3,7 @@
 
 const fs = require("fs-extra")
 const fetch = require("node-fetch").default
+const { get } = require("./impers-client")
 const { Octokit } = require("@octokit/rest")
 
 const indexPath = "./index"
@@ -18,7 +19,7 @@ const link2id = fs.readJsonSync(`${indexPath}/link2id.json`)
 
 const imgs = fs.readFileSync(`${indexPath}/imgs.txt`, "utf-8").split(/\n/g)
 
-const n = Object.keys(id2link).length + 1713
+const n = Object.keys(id2link).length + 1713 + 17
 
 const url = `https://chinadigitaltimes.net/chinese/wp-json/wp/v2/posts/?order=asc&per_page=100&orderby=id&offset=${n}`
 
@@ -90,11 +91,17 @@ const getAllId2Title = async () => {
     return Object.fromEntries(entries.filter(Boolean))
 }
 
-fetch(url).then(async (r) => {
+get(url).then(async (r) => {
+    console.log(`HTTP ${r.status} ${r.statusText} (${url})`)
+    if (!r.ok) {
+        throw new Error(`WordPress API request failed: HTTP ${r.status} ${r.statusText} (${url})`)
+    }
 
     /** @type {object[]} */
     const json = await r.json()
 
+    if (!Array.isArray(json)) throw new Error("WordPress API returned a response that is not an array of posts")
+    console.log(`Fetched ${json.length} posts from WordPress API`)
     for (const j of json) {
 
         const {
